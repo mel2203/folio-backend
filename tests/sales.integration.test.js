@@ -419,7 +419,7 @@ describe('Sales API', () => {
     const sent = await sendInvoice(draft.body.data.id);
     const voided = await api('post', `/api/invoices/${draft.body.data.id}/void`).send({});
     const duplicateVoid = await api('post', `/api/invoices/${draft.body.data.id}/void`).send({});
-    const trialBalance = await api('get', '/api/reports/trial-balance?asOf=2026-11-30');
+    const trialBalance = await api('get', '/api/reports/trial-balance');
     const ar = trialBalance.body.data.accounts.find((account) => account.accountId === accounts.accounts_receivable);
     const original = await api('get', `/api/journal-entries/${sent.body.data.journalEntryId}`);
     const reversal = await api('get', `/api/journal-entries/${voided.body.data.reversalEntryId}`);

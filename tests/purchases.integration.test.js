@@ -243,7 +243,7 @@ describe('Purchases API', () => {
     const posted = await postBill(bill.body.data.id);
     const voided = await api('post', `/api/bills/${bill.body.data.id}/void`).send({});
     const duplicateVoid = await api('post', `/api/bills/${bill.body.data.id}/void`).send({});
-    const trial = await api('get', '/api/reports/trial-balance?asOf=2026-11-30');
+    const trial = await api('get', '/api/reports/trial-balance');
     const ap = trial.body.data.accounts.find((account) => account.accountId === accounts.accounts_payable);
     const reversal = await api('get', `/api/journal-entries/${voided.body.data.reversalEntryId}`);
     expect(posted.body.data.status).toBe('open');
