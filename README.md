@@ -27,6 +27,8 @@ cp .env.example .env
 - `DATABASE_URL_TEST` is the connection string for a **separate, disposable test database**. Never point it at development or production data.
 - `JWT_SECRET` is a private signing key of at least 32 characters. Generate a unique local value, for example with `openssl rand -hex 32`. Never use the placeholder from `.env.example` outside local setup.
 - `JWT_EXPIRES_IN` controls token lifetime using `jsonwebtoken` duration syntax (default example: `2h`).
+- `GROQ_API_KEY` is required to use AI report explanations. Keep the key only in the backend hosting environment; never add it to a frontend `VITE_` variable.
+- `GROQ_MODEL` selects the Groq model used for report explanations. The example uses `openai/gpt-oss-20b`.
 - `DEMO_EMAIL` and `DEMO_PASSWORD` are optional process environment variables used only by `npm run seed:demo`; they are not required to start the API.
 
 The values in `.env.example` are fake examples. Replace the database URLs with your own local PostgreSQL connection strings and set a private `JWT_SECRET`. After creating the development database, apply its migrations and seed the demo company:
@@ -59,6 +61,14 @@ Check that the server is available:
 ```sh
 curl http://localhost:3000/health
 ```
+
+## Deploy the backend to Render
+
+This repository includes a `render.yaml` Blueprint for a Node.js web service in Singapore. In Render, create a new Blueprint from this repository and select the backend repository. Render uses `npm ci` to install dependencies, `npm start` to start the API, and `/health` for health checks. The Blueprint generates a private `JWT_SECRET` and asks for the other configured environment values in Render; do not add real secrets to this repository.
+
+Set `DATABASE_URL` to the PostgreSQL connection string for the existing Supabase project. Set `CLIENT_URL` to the frontend's deployed origin (the scheme and hostname only, with no path). `GROQ_API_KEY` is optional and only needed for AI report explanations; add it manually in Render if you want that feature. The service uses Render's `PORT` automatically. The free service can sleep after inactivity and may take about a minute to respond to the first request after sleeping.
+
+After the first deployment, open `https://<your-render-service>.onrender.com/health` and confirm it returns JSON with `"status":"ok"`. The Render service does not run migrations or seed scripts; apply database migrations separately only when intended.
 
 ## Authentication
 
@@ -331,6 +341,34 @@ Both parameters are optional. `from` defaults to the first day of the current mo
       "total": "<amount>"
     },
     "netIncome": "<amount>"
+  }
+}
+```
+
+To get an AI explanation of the report, send an authenticated `POST` request to `/api/reports/income-statement/explanation` with an optional JSON body:
+
+```json
+{
+  "from": "YYYY-MM-DD",
+  "to": "YYYY-MM-DD",
+  "question": "What are the largest expense categories?"
+}
+```
+
+Dates default to the current month in Kuala Lumpur time. The question is optional and limited to 500 characters. The server loads the report for the authenticated company, then sends report totals and account names and amounts to Groq. It does not send account IDs or codes. The endpoint is read-only and returns an explanation, not a change to the ledger.
+
+```json
+{
+  "data": {
+    "reportType": "income_statement",
+    "from": "YYYY-MM-DD",
+    "to": "YYYY-MM-DD",
+    "currency": "MYR",
+    "explanation": {
+      "summary": "...",
+      "observations": ["..."],
+      "caveat": "..."
+    }
   }
 }
 ```

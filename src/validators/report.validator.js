@@ -36,6 +36,32 @@ const incomeStatementSchema = z.object({
     }),
 });
 
+const incomeStatementExplanationSchema = z.object({
+  body: z.object({
+    from: dateSchema.optional(),
+    to: dateSchema.optional(),
+    question: z.string().trim().min(1).max(500).optional(),
+  }).transform(({ from, to, question }) => {
+    const today = getTodayInKualaLumpur();
+    return {
+      from: from || getFirstDayOfMonth(today),
+      to: to || today,
+      question: question || 'Explain this income statement in plain English.',
+    };
+  }).refine((body) => body.from <= body.to, {
+    message: 'from must be on or before to',
+    path: ['from'],
+  }),
+  params: z.object({}),
+  query: z.object({}),
+});
+
 const balanceSheetSchema = trialBalanceSchema;
 
-module.exports = { dateSchema, trialBalanceSchema, incomeStatementSchema, balanceSheetSchema };
+module.exports = {
+  dateSchema,
+  trialBalanceSchema,
+  incomeStatementSchema,
+  incomeStatementExplanationSchema,
+  balanceSheetSchema,
+};
